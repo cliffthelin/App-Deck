@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+
+# The launcher's own state: databases, history, chats, migrated legacy files (personal)
+data/
+*.sqlite
+*.sqlite-*
+*.db
+
+# Working notes between sessions and models: they name this machine's paths, drives and installed apps
+collab/
+HANDOFF*.md
+
+# Secrets and local configuration (the assistant stores only the NAME of a key variable, never a key)
+.env
+.env.*
+*.pem
+*.key
+secrets*
+
+# Logs and editor/tool state
+*.log
+.claude/
+.vscode/
+.idea/

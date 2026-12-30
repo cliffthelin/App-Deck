@@ -1,0 +1,76 @@
+/* Filter sidebar + the two-column layout around it. */
+
+#chips[hidden] { display: none; }
+
+.layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); column-gap: 22px; align-items: start; padding: 0 24px; }
+.layout > main { padding: 16px 0 60px; min-width: 0; }
+
+#filterSidebar {
+  position: sticky; top: calc(var(--header-h, 120px) + 12px);
+  max-height: calc(100vh - var(--header-h, 120px) - 24px); overflow-y: auto; overscroll-behavior: contain;
+  margin: 12px 0; padding: 6px 4px 14px 0; scrollbar-width: thin;
+}
+.filter-group { display: flex; flex-direction: column; gap: 2px; }
+.filter-group-title { margin: 16px 10px 6px; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+
+.filter-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; margin: 0; border: 0; border-radius: 10px;
+  background: transparent; color: var(--muted); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  transition: background .12s ease, color .12s ease;
+}
+.filter-btn:hover { background: rgba(139, 148, 158, .13); color: var(--text); }
+.filter-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.filter-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.filter-mark {
+  flex: none; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 5px; font-size: 11px; line-height: 1;
+  color: transparent; border: 1.5px solid #4a525c; transition: background .12s ease, border-color .12s ease;
+}
+.filter-btn[aria-pressed="true"] .filter-mark { background: var(--accent); border-color: var(--accent); color: #06121f; }
+.filter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-count { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.filter-missing .filter-count { color: var(--amber); }
+
+/* the top used page */
+.top-note { margin: -4px 0 14px; color: var(--muted); font-size: 12px; max-width: 70ch; }
+.top-empty h2 { margin: 0 0 8px; }
+.top-empty p { color: var(--muted); font-size: 13px; max-width: 60ch; line-height: 1.5; }
+section.services[hidden] { display: none; }
+
+/* narrow screens: the sidebar becomes a row of toggles above the content */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 0 14px; }
+  #filterSidebar { position: static; max-height: none; overflow: visible; margin: 8px 0 0; padding: 0; }
+  #filterSidebar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filter-group { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .filter-group-title { display: none; }
+  .filter-btn { width: auto; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; }
+  .filter-btn[aria-pressed="true"] { border-color: var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) { .filter-btn, .filter-mark { transition: none; } }
+
+/* ---- group management (edit mode) ---- */
+.filter-row { display: flex; align-items: center; gap: 2px; border-radius: 10px; }
+.filter-row > .filter-btn { flex: 1; min-width: 0; }
+.filter-group-title.row { display: flex; align-items: center; justify-content: space-between; }
+.filter-edit { border: 0; background: transparent; color: var(--accent); font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: none; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.filter-edit:hover, .filter-edit:focus-visible { background: var(--accent-soft); outline: none; }
+.filter-edit[aria-pressed="true"] { background: var(--accent); color: #06121f; }
+.filter-help { margin: 0 8px 8px; font-size: 11px; color: var(--muted); line-height: 1.45; }
+.filter-act { flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.filter-act:hover, .filter-act:focus-visible { background: rgba(139, 148, 158, .2); color: var(--text); outline: none; }
+.filter-act.danger:hover, .filter-act.danger:focus-visible { background: rgba(248, 81, 73, .18); color: var(--red); }
+.filter-input { flex: 1; min-width: 0; padding: 7px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--accent); border-radius: 8px; font: inherit; font-size: 13px; }
+.filter-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.filter-row.new-group { margin-top: 6px; }
+.filter-row.new-group .filter-input { border-color: var(--border); border-style: dashed; }
+.filter-row.confirm { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; background: rgba(248, 81, 73, .08); border: 1px solid rgba(248, 81, 73, .45); }
+.filter-confirm-text { margin: 0; font-size: 12px; line-height: 1.45; }
+.filter-confirm-actions { display: flex; gap: 8px; }
+.btn.danger { color: var(--red); border-color: rgba(248, 81, 73, .55); }
+.btn.danger:hover { background: rgba(248, 81, 73, .14); color: var(--red); border-color: var(--red); }
+.filter-row.auto-drop { margin-top: 8px; padding: 9px 10px; border: 1px dashed var(--border); }
+.filter-auto { font-size: 11px; color: var(--muted); }
+.filter-row.drop-target { background: var(--accent-soft); outline: 2px dashed var(--accent); outline-offset: -2px; }
+.groups-editing .tile2[draggable="true"] { cursor: grab; outline: 1px dashed rgba(88, 166, 255, .45); outline-offset: -1px; }
+.groups-editing .tile2.dragging { opacity: .45; }
+@media (max-width: 900px) { .filter-row { flex: none; } .filter-row.confirm { flex: 1 1 100%; } }

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AppDeck</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-soft: #161b22;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-soft: rgba(88, 166, 255, 0.14);
+    --green: #3fb950;
+    --amber: #d29922;
+    --red: #f85149;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 80% -10%, #16202e 0%, var(--bg) 55%); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; min-height: 100vh; }
+  header { padding: 28px 24px 18px; border-bottom: 1px solid var(--border); background: rgba(13,17,23,.85); backdrop-filter: blur(6px); }
+  header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.2px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  .toolbar { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+  #search { flex: 1; min-width: 220px; padding: 10px 14px; background: var(--bg-soft); color: var(--text); border: 1px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; }
+  #search:focus { border-color: var(--accent); }
+  #count { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  nav#chips { display: flex; gap: 8px; padding: 14px 24px 4px; flex-wrap: wrap; }
+  .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--muted); font-size: 13px; cursor: pointer; }
+  .chip:hover { color: var(--text); border-color: var(--accent); }
+  .chip.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  main { padding: 16px 24px 60px; }
+  .group { margin-bottom: 28px; }
+  .group h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 10px; transition: border-color .15s ease, transform .15s ease; }
+  .card:hover { border-color: #3d444d; transform: translateY(-1px); }
+  .top-row { display: flex; gap: 12px; align-items: center; }
+  .tile { width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; background: var(--bg-soft); border: 1px solid var(--border); flex-shrink: 0; overflow: hidden; }
+  .tile img { width: 52px; height: 52px; object-fit: contain; }
+  .meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .comment { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { align-self: flex-start; font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(88,166,255,.35); }
+  .power-btn { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .power-btn.on { background: rgba(63,185,80,.16); border-color: var(--green); color: var(--green); }
+  .power-btn.starting { background: rgba(210,153,34,.16); border-color: var(--amber); color: var(--amber); }
+  .power-btn.stopping { background: rgba(248,81,73,.16); border-color: var(--red); color: var(--red); }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row .power-btn { flex: 2; }
+  .icon-btn { flex: 1; padding: 8px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .status { font-size: 11px; color: var(--muted); min-height: 14px; }
+  .status.ok { color: var(--green); }
+  .status.err { color: var(--red); }
+  .empty { color: var(--muted); padding: 40px; text-align: center; }
+  section.services { margin-top: 34px; border-top: 1px solid var(--border); padding-top: 18px; }
+  section.services h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 0 0 12px; }
+  footer { padding: 20px 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 14px; width: min(600px, 94vw); max-height: 84vh; overflow: auto; padding: 20px; }
+  .modal h3 { margin: 0 0 4px; font-size: 20px; }
+  .modal .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #0b1017; }
+  .icon-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .icon-choice { font-size: 22px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; cursor: pointer; line-height: 1; }
+  .icon-choice.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .result-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .result-item:last-child { border-bottom: none; }
+  .result-item .t { font-weight: 600; font-size: 14px; color: var(--accent); }
+  .result-item .s { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .result-item .l { font-size: 12px; color: var(--muted); word-break: break-all; }
+  .sources { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .kv { font-size: 13px; color: var(--muted); margin-top: 6px; word-break: break-all; }
+  .loading { color: var(--muted); padding: 20px; text-align: center; }
+  .settings-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .settings-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .settings-table input[type=text] { width: 100%; padding: 6px 8px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; }
+  .settings-table input[type=checkbox] { margin-top: 4px; }
+</style>
+<link rel="stylesheet" href="/static/ext.css">
+<link rel="stylesheet" href="/static/ext-tiles.css">
+<link rel="stylesheet" href="/static/ext-bar.css">
+<link rel="stylesheet" href="/static/ext-sidebar.css">
+<link rel="stylesheet" href="/static/ext-search.css">
+<link rel="stylesheet" href="/static/ext-help.css">
+<link rel="stylesheet" href="/static/ext-layout.css">
+<link rel="stylesheet" href="/static/ext-body.css">
+<!-- Claude's extensions: helpers + drives (must load before the page script, see ext-drives.js) -->
+<script src="/static/ext-core.js"></script>
+<script src="/static/ext-drives.js"></script>
+</head>
+<body>
+  <header>
+    <h1 class="sr-only">AppDeck</h1>
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="Search…" aria-label="Search apps" autocomplete="off">
+      <button id="checkAllBtn" class="btn">Check all updates</button>
+      <span id="count"></span>
+    </div>
+  </header>
+  <nav id="chips"></nav>
+  <main>
+    <div class="group"><div class="grid" id="grid"></div></div>
+    <section class="services">
+      <h2>System Services</h2>
+      <div class="grid" id="servicesGrid"></div>
+    </section>
+  </main>
+  <footer>Local launcher backend running on this machine — commands are executed locally.</footer>
+
+  <div id="stopModal" class="modal-backdrop" style="display:none">
+    <div class="modal">
+      <h3>Stop application?</h3>
+      <div class="sub" id="stopText"></div>
+      <div class="modal-actions">
+        <button id="stopCancel" class="btn">Cancel</button>
+        <button id="stopConfirm" class="btn primary">Stop now</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="iconModal" class="modal-backdrop" style="display:none">
+    <div class="modal">
+      <h3>Change Icon</h3>
+      <div class="sub">Pick an icon for this application</div>
+      <div id="iconGrid" class="icon-grid"></div>
+      <div class="modal-actions">
+        <input id="iconCustom" type="text" placeholder="Custom emoji…" style="flex:1; padding:8px 12px; background:var(--bg-soft); color:var(--text); border:1px solid var(--border); border-radius:8px;">
+        <button id="iconSave" class="btn primary">Save</button>
+        <button id="iconCancel" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="infoModal" class="modal-backdrop" style="display:none">
+    <div class="modal">
+      <h3 id="infoTitle">App</h3>
+      <div class="sub" id="infoSub"></div>
+      <div id="infoBody"></div>
+      <div class="modal-actions">
+        <button id="infoUpdateBtn" class="btn primary">Check for updates</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = { apps: [], services: [], chip: "All", query: "", running: {}, overrides: {}, updates: {}, info: null, stopConfirm: null, settings: { process_match: {} }, settingsDraft: { process_match: {} } };
+
+    const EMOJI_CHOICES = ["🦙","🗄️","🐳","☸️","🌐","💻","🖥️","🎵","🎬","🎨","🖌️","🖼️","📝","💬","📒","🚀","🔧","🧠","🐍","⚙️","🔑","📦","🎮","🧪","🗺️"];
+
+    // Concept words only (no product names); the first rule that matches wins.
+    const EMOJI_RULES = [
+      { keys: ["ai","llm","embedding","inference","neural","chatbot"], emoji: "🦙" },
+      { keys: ["database","sqlite","sql","db","cache"], emoji: "🗄️" },
+      { keys: ["container","containers","virtual"], emoji: "🐳" },
+      { keys: ["k8s","kubernetes","cluster"], emoji: "☸️" },
+      { keys: ["browser","web","network","http"], emoji: "🌐" },
+      { keys: ["code","ide","editor","developer","compiler","debug","git"], emoji: "💻" },
+      { keys: ["terminal","console","shell"], emoji: "🖥️" },
+      { keys: ["music","player","audio","sound"], emoji: "🎵" },
+      { keys: ["video","media","streaming","movie","recorder"], emoji: "🎬" },
+      { keys: ["3d","cad","modeling"], emoji: "🎨" },
+      { keys: ["paint","design","draw","illustration"], emoji: "🖌️" },
+      { keys: ["convert","image","photo","gallery","picture"], emoji: "🖼️" },
+      { keys: ["office","documents","writer","spreadsheet","presentation"], emoji: "📝" },
+      { keys: ["chat","messenger","mail","message"], emoji: "💬" },
+      { keys: ["notebook","notes"], emoji: "📒" },
+    ];
+
+    function escapeHtml(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    function escapeAttr(s) { return escapeHtml(s); }
+
+    function titleCase(s) { if (!s) return "Other"; return s.split(/\s+/).map(w => w.length > 1 && w === w.toUpperCase() ? w : w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" "); }
+
+    function keyOf(kind, id) { return kind + ":" + id; }
+
+    function emojiFor(name, comment) {
+      const text = ((name || "") + " " + (comment || "")).toLowerCase();
+      for (const rule of EMOJI_RULES) {
+        const re = new RegExp("\\b" + rule.keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + "\\b");
+        if (re.test(text)) return rule.emoji;
+      }
+      const initial = ((name || "?").trim()[0] || "?").toUpperCase();
+      const hue = [...initial].reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 360;
+      return `<span style="color:hsl(${hue} 70% 65%)">${escapeHtml(initial)}</span>`;
+    }
+
+    async function api(path, opts) {
+      const res = await fetch(path, { method: opts && opts.method || "GET", headers: opts && opts.headers || { "Content-Type": "application/json" }, body: opts && opts.body || undefined });
+      const j = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data: j };
+    }
+
+    async function togglePower(kind, id, btn, statusEl) {
+      const key = keyOf(kind, id);
+      const on = !!state.running[key];
+      if (btn.classList.contains("on")) { openStopConfirm(kind, id, statusEl); return; }
+      if (btn.classList.contains("starting") || btn.classList.contains("stopping")) return;
+      btn.classList.add("starting");
+      btn.disabled = true;
+      btn.textContent = "⏳";
+      if (statusEl) { statusEl.className = "status"; statusEl.textContent = "Launching…"; }
+      const res = await api("/api/launch", { method: "POST", body: JSON.stringify({ kind, id }) });
+      btn.classList.remove("starting");
+      btn.disabled = false;
+      btn.textContent = "⏻";
+      if (!res.ok) {
+        btn.classList.remove("on");
+        if (statusEl) { statusEl.className = "status err"; statusEl.textContent = "Launch failed: " + (res.data.error || res.data.output || "unknown"); setTimeout(() => { if (statusEl) { statusEl.className = "status"; statusEl.textContent = ""; } }, 4000); }
+      }
+    }
+
+    function openStopConfirm(kind, id, statusEl) {
+      state.stopConfirm = { kind, id, btn: null, statusEl };
+      const btn = document.querySelector(`[data-action="power"][data-kind="${kind}"][data-id="${id}"]`);
+      state.stopConfirm.btn = btn;
+      const card = btn ? btn.closest(".card") : null;
+      const nmEl = card ? card.querySelector(".meta .name") : null;
+      const nm = nmEl ? nmEl.textContent : id;
+      state.stopConfirm.name = nm;
+      document.getElementById("stopText").textContent = kind === "service" ? `Stop systemd service ${id}?` : `Stop ${nm}?`;
+      document.getElementById("stopModal").style.display = "flex";
+    }
+
+    async function confirmStop() {
+      const cfg = state.stopConfirm;
+      if (!cfg) return;
+      state.stopConfirm = null;
+      const { kind, id, btn, statusEl } = cfg;
+      if (!btn) return;
+      btn.classList.add("stopping");
+      btn.disabled = true;
+      btn.textContent = "🛑";
+      if (statusEl) { statusEl.className = "status"; statusEl.textContent = "Stopping…"; }
+      const res = await api("/api/stop", { method: "POST", body: JSON.stringify({ kind, id }) });
+      btn.classList.remove("stopping");
+      btn.disabled = false;
+      btn.textContent = "⏻";
+      if (statusEl) {
+        if (res.ok) { statusEl.className = "status ok"; statusEl.textContent = "Stopped"; setTimeout(() => { if (statusEl) { statusEl.className = "status"; statusEl.textContent = ""; } }, 4000); }
+        else { statusEl.className = "status err"; statusEl.textContent = "Stop failed: " + (res.data.error || res.data.output || "unknown"); }
+      }
+    }
+
+    function closeStopConfirm() { document.getElementById("stopModal").style.display = "none"; state.stopConfirm = null; }
+
+    async function runUpdateFor(id) {
+      const res = await api("/api/update", { method: "POST", body: JSON.stringify({ id }) });
+      state.updates[id] = res.data;
+      return res.data;
+    }
+
+    async function checkAllUpdates() {
+      const res = await api("/api/check-updates", { method: "POST" });
+      const results = res.data.results || {};
+      state.updates = results;
+      return results;
+    }
+
+    async function openInfo(kind, id, name) {
+      state.info = { kind, id, name };
+      const modal = document.getElementById("infoModal");
+      const body = document.getElementById("infoBody");
+      document.getElementById("infoTitle").textContent = name;
+      document.getElementById("infoSub").textContent = kind === "service" ? `systemd service · ${id}` : `app · ${id}`;
+      body.innerHTML = `<div class="loading">Loading details…</div>`;
+      modal.style.display = "flex";
+      const res = await api(`/api/info?id=${encodeURIComponent(id)}&kind=${encodeURIComponent(kind)}`);
+      if (!res.ok) { body.innerHTML = `<div class="loading">Failed to load details: ${res.data.error || ""}</div>`; return; }
+      const app = res.data.app;
+      const search = res.data.search || { results: [], sources: [] };
+      const update = res.data.update || {};
+      let html = `<div class="kv"><b>Exec:</b> ${escapeHtml(app.exec || "")}</div>`;
+      html += `<div class="kv"><b>Category:</b> ${escapeHtml(app.category || "")}</div>`;
+      html += `<div class="kv"><b>Comment:</b> ${escapeHtml(app.comment || "")}</div>`;
+      html += `<h4 style="margin:16px 0 8px">Summary</h4>`;
+      if (search.results && search.results.length) {
+        html += search.results.map(r => `
+          <div class="result-item">
+            <div class="t">${escapeHtml(r.title || "")}</div>
+            <div class="l"><a href="${escapeHtml(r.link || "#")}" target="_blank" rel="noopener">${escapeHtml(r.link || "")}</a></div>
+            ${r.snippet ? `<div class="s">${escapeHtml(r.snippet)}</div>` : ""}
+          </div>`).join("");
+      } else { html += `<div class="loading">No summary results found.</div>`; }
+      html += `<div class="sources"><b>Sources:</b> ${(search.sources || []).map(l => `<a href="${escapeHtml(l)}" target="_blank" rel="noopener">${escapeHtml(l)}</a>`).join(", ") || "none"}</div>`;
+      html += `<div class="kv"><b>Update:</b> ${update.ok ? "up to date" : (update.error || update.output || "unknown")}</div>`;
+      body.innerHTML = html;
+      const ub = document.getElementById("infoUpdateBtn");
+      ub.onclick = async () => {
+        ub.disabled = true; ub.textContent = "Checking…";
+        const u = await runUpdateFor(id);
+        ub.disabled = false; ub.textContent = "Check for updates";
+        body.innerHTML = body.innerHTML + `<div class="kv"><b>Update check:</b> ${u.ok ? "ok" : (u.error || u.output || "failed")}</div>`;
+      };
+    }
+
+    function closeInfo() { document.getElementById("infoModal").style.display = "none"; state.info = null; }
+
+    function openIcon(kind, id, name) {
+      state.infoIcon = { kind, id, name };
+      const modal = document.getElementById("iconModal");
+      const grid = document.getElementById("iconGrid");
+      const cur = (state.overrides && state.overrides[id]) || "";
+      grid.innerHTML = EMOJI_CHOICES.map(e => `<button class="icon-choice ${cur === e ? "selected" : ""}" data-icon="${e}">${e}</button>`).join("");
+      grid.querySelectorAll(".icon-choice").forEach(el => {
+        el.addEventListener("click", async () => {
+          const icon = el.getAttribute("data-icon");
+          const res = await api("/api/icons", { method: "POST", body: JSON.stringify({ id, icon }) });
+          state.overrides[id] = icon;
+          document.getElementById("iconModal").style.display = "none";
+        });
+      });
+      document.getElementById("iconCustom").value = cur || "";
+      document.getElementById("iconCustom").addEventListener("change", async (e) => {
+        const icon = e.target.value;
+        const res = await api("/api/icons", { method: "POST", body: JSON.stringify({ id, icon }) });
+        state.overrides[id] = icon;
+      });
+      document.getElementById("iconSave").onclick = async () => {
+        const icon = document.getElementById("iconCustom").value.trim();
+        if (!icon) return;
+        const res = await api("/api/icons", { method: "POST", body: JSON.stringify({ id, icon }) });
+        state.overrides[id] = icon;
+        document.getElementById("iconModal").style.display = "none";
+      };
+      document.getElementById("iconCancel").onclick = () => { document.getElementById("iconModal").style.display = "none"; };
+      modal.style.display = "flex";
+    }
+
+    function closeIcon() { document.getElementById("iconModal").style.display = "none"; state.infoIcon = null; }
+
+    function cardHTML(a, kind) {
+      const key = keyOf(kind, a.id);
+      const emoji = (kind === "app" && state.overrides[a.id]) || emojiFor(a.name, a.comment);
+      const running = !!state.running[key];
+      const badge = kind === "service" ? `<span class="badge">systemd</span>` : "";
+      const updateBtn = kind === "app" ? `<button class="icon-btn" data-action="update" data-id="${escapeAttr(a.id)}" title="Check for updates">🔄</button>` : "";
+      const iconBtn = `<button class="icon-btn" data-action="icon" data-id="${escapeAttr(a.id)}" title="Change icon">🎨</button>`;
+      const infoBtn = `<button class="icon-btn" data-action="info" data-id="${escapeAttr(a.id)}" title="Details">ℹ️</button>`;
+      const power = `<button class="power-btn ${running ? "on" : ""}" data-action="power" data-kind="${kind}" data-id="${escapeAttr(a.id)}">⏻</button>`;
+      const btnRow = `<div class="btn-row">${power}${updateBtn}${iconBtn}${infoBtn}</div>`;
+      const emojiHtml = a.icon ? `<img src="/api/icon/${encodeURIComponent(a.id)}" alt="">` : emoji;
+      return `
+        <div class="card">
+          <div class="top-row">
+            <div class="tile">${emojiHtml}</div>
+            <div class="meta">
+              <div class="name" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</div>
+              <div class="comment" title="${escapeHtml(a.comment)}">${escapeHtml(a.comment)}</div>
+              ${badge}
+            </div>
+          </div>
+          ${btnRow}
+          <div class="status"></div>
+        </div>`;
+    }
+
+    function renderServicesInto(containerId, services) {
+      const container = document.getElementById(containerId);
+      if (!services.length) { container.innerHTML = `<div class="empty">No services found.</div>`; return; }
+      let html = `<div class="grid">`;
+      services.forEach(s => { html += cardHTML(s, "service"); });
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function renderChips() {
+      const chips = ["All", "Services", "Settings"];
+      const cats = new Set();
+      state.apps.forEach(a => { if (a.category && a.category !== "Services") cats.add(a.category); });
+      [...cats].sort().forEach(c => chips.push(c));
+      const nav = document.getElementById("chips");
+      nav.innerHTML = chips.map(c => `<button class="chip ${state.chip === c ? "active" : ""}" data-chip="${escapeAttr(c)}">${escapeHtml(c)}</button>`).join("");
+    }
+
+    async function renderSettings() {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = `<div class="group"><h2>Settings</h2>
+        <div class="group"><h2>Running</h2><div id="runningList">Loading…</div></div>
+        <div class="group"><h2>Tracked apps</h2><div id="trackedList"></div></div>
+        <div class="group"><h2>Updates</h2><button id="checkAllBtn2" class="btn">Check all updates</button><div id="updateAll"></div></div>
+      </div>`;
+      const listEl = document.getElementById("runningList");
+      const res = await api("/api/status");
+      const sj = res.data;
+      const rows = [];
+      (sj.apps || []).forEach(a => { if (!a.running) return; rows.push(`<div class="result-item"><div class="t">${escapeHtml(a.id)}</div><div class="l">app · pid ${escapeHtml(a.pid)}</div></div>`); });
+      (sj.services || []).forEach(s => { if (!s.running) return; rows.push(`<div class="result-item"><div class="t">${escapeHtml(s.id)}</div><div class="l">systemd service</div></div>`); });
+      listEl.innerHTML = rows.length ? rows.join("") : `<div class="empty">Nothing is currently running.</div>`;
+      const updateAll = document.getElementById("updateAll");
+      const checkBtn = document.getElementById("checkAllBtn2");
+      checkBtn.onclick = async () => {
+        checkBtn.disabled = true; checkBtn.textContent = "Checking…";
+        const results = await checkAllUpdates();
+        checkBtn.disabled = false; checkBtn.textContent = "Check all updates";
+        let html2 = "";
+        for (const [aid, info] of Object.entries(results || {})) { html2 += `<div class="result-item"><div class="t">${escapeHtml(aid)}</div><div class="l">${escapeHtml(info.ok ? "ok" : (info.error || info.output || "failed"))}</div></div>`; }
+        updateAll.innerHTML = html2 || `<div class="empty">No updates checked.</div>`;
+      };
+      const updateAll2 = document.getElementById("updateAll");
+      let html3 = "";
+      for (const [aid, info] of Object.entries(state.updates || {})) { html3 += `<div class="result-item"><div class="t">${escapeHtml(aid)}</div><div class="l">${escapeHtml(info.ok ? "ok" : (info.error || info.output || "unknown"))}</div></div>`; }
+      updateAll2.innerHTML = html3 || `<div class="empty">No update checks yet.</div>`;
+
+      const tracked = document.getElementById("trackedList");
+      let html4 = `<p class="hint" style="color:var(--muted);font-size:12px;margin:0 0 10px">How the launcher recognises an app as running: process names (as the task manager shows them), separated by commas. Leave an app as "Untracked" if its name is too generic to match safely.</p>
+        <table class="settings-table"><thead><tr><th>App</th><th>Names (comma sep)</th><th>Cmdline contains</th><th>Untracked</th><th></th></tr></thead><tbody></tbody></table>
+        <div class="modal-actions"><span id="matchStatus" class="ext-status" role="status">Changes are saved as you type.</span><button id="resetMatchBtn" class="btn" type="button">Reset all</button></div>`;
+      tracked.innerHTML = html4;
+      const tbody = tracked.querySelector("tbody");
+      state.apps.forEach(a => {
+        const saved = (state.settings && state.settings.process_match && state.settings.process_match[a.id]) || { names: [], cmdline_contains: [], untracked: false };
+        const draft = state.settingsDraft.process_match[a.id] || saved;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(a.name)}<div style="color:var(--muted);font-size:11px">${escapeHtml(a.id)}</div></td>
+          <td><input type="text" data-aid="${escapeAttr(a.id)}" data-field="names" value="${escapeAttr((draft.names || []).join(","))}"></td>
+          <td><input type="text" data-aid="${escapeAttr(a.id)}" data-field="cmdline_contains" value="${escapeAttr((draft.cmdline_contains || []).join(","))}"></td>
+          <td><input type="checkbox" data-aid="${escapeAttr(a.id)}" data-field="untracked" ${draft.untracked ? "checked" : ""}></td>
+          <td><button class="btn" data-act="reset" data-aid="${escapeAttr(a.id)}">Reset</button></td>`;
+        tbody.appendChild(tr);
+      });
+      tracked.querySelectorAll("[data-act='reset']").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const aid = btn.getAttribute("data-aid");
+          const app = state.apps.find(x => x.id === aid);
+          if (!app) return;
+          const spec = { names: [], cmdline_contains: [], untracked: false };      // empty = use the automatic default
+          state.settingsDraft.process_match[aid] = spec;
+          const inputs = tracked.querySelector(`tr[data-idx]`); // unused
+          // update inputs directly
+          const row = btn.closest("tr");
+          const namesInput = row.querySelector('[data-field="names"]');
+          const contInput = row.querySelector('[data-field="cmdline_contains"]');
+          const cb = row.querySelector('[data-field="untracked"]');
+          if (namesInput) namesInput.value = spec.names.join(",");
+          if (contInput) contInput.value = spec.cmdline_contains.join(",");
+          if (cb) cb.checked = spec.untracked;
+        });
+      });
+      // ---- autosave: each change is saved on its own (merged into what is stored), a moment after you stop typing
+      const statusEl = document.getElementById("matchStatus");
+      const say = (text, bad) => { if (statusEl) { statusEl.textContent = text; statusEl.className = "ext-status " + (bad ? "err" : "ok"); } };
+      const timers = {};
+      async function saveMatch(aid) {
+        clearTimeout(timers[aid]); delete timers[aid];
+        const spec = state.settingsDraft.process_match[aid];
+        say("Saving…");
+        const res = await api("/api/settings", { method: "POST", body: JSON.stringify({ process_match: { [aid]: spec || null } }) });
+        if (!res.ok) { say(res.data.error || "Could not save", true); return; }
+        state.settings = res.data.settings || state.settings;
+        say("Saved");
+      }
+      function scheduleMatchSave(aid, delay) { clearTimeout(timers[aid]); timers[aid] = setTimeout(() => saveMatch(aid), delay); say("Unsaved…"); }
+      // closing the tab or switching away must not lose the last edit
+      const flush = () => Object.keys(timers).forEach(aid => {
+        clearTimeout(timers[aid]); delete timers[aid];
+        fetch("/api/settings", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ process_match: { [aid]: state.settingsDraft.process_match[aid] || null } }) }).catch(() => {});
+      });
+      window.flushMatchSaves = flush;                    // the newest Settings page owns the pending edits
+      if (!window.matchFlushWired) {
+        window.matchFlushWired = true;
+        window.addEventListener("pagehide", () => window.flushMatchSaves());
+        document.addEventListener("visibilitychange", () => { if (document.hidden) window.flushMatchSaves(); });
+      }
+
+      tracked.querySelectorAll("input[data-field]").forEach(inp => {
+        const onEdit = () => {
+          const aid = inp.getAttribute("data-aid");
+          const field = inp.getAttribute("data-field");
+          if (!state.settingsDraft.process_match[aid]) state.settingsDraft.process_match[aid] = { names: [], cmdline_contains: [], untracked: false };
+          state.settingsDraft.process_match[aid][field] = inp.type === "checkbox" ? inp.checked : inp.value;
+          scheduleMatchSave(aid, inp.type === "checkbox" ? 0 : 700);
+        };
+        inp.addEventListener("input", onEdit);
+        if (inp.type === "checkbox") inp.addEventListener("change", onEdit);
+      });
+      tracked.querySelectorAll("[data-act='reset']").forEach(btn => btn.addEventListener("click", () => scheduleMatchSave(btn.getAttribute("data-aid"), 0)));
+      const resetAllBtn = document.getElementById("resetMatchBtn");
+      if (resetAllBtn) resetAllBtn.onclick = async () => {
+        // null forgets an app's override, so each one goes back to its automatic default; apps not stored are untouched
+        const map = {};
+        Object.keys(state.settings.process_match || {}).forEach(aid => { map[aid] = null; });
+        const res = await api("/api/settings", { method: "POST", body: JSON.stringify({ process_match: map }) });
+        if (!res.ok) { say(res.data.error || "Could not reset", true); return; }
+        state.settings = res.data.settings || state.settings;
+        state.settingsDraft = { process_match: JSON.parse(JSON.stringify(state.settings.process_match || {})) };
+        say("All reset");
+        renderSettings();
+      };
+    }
+
+    async function render() {
+      if (state.chip === "Settings") { document.getElementById("servicesGrid").innerHTML = ""; await renderSettings(); return; }
+      const q = state.query.trim().toLowerCase();
+      let services = [...state.services];
+      let apps = [...state.apps];
+      if (state.chip === "Services") { apps = []; }          // the Services tab shows only the services section
+      else if (state.chip && state.chip !== "All") { apps = apps.filter(a => a.category === state.chip); }
+      if (q) {
+        apps = apps.filter(a => (a.name + " " + a.comment + " " + a.category).toLowerCase().includes(q));
+        services = services.filter(s => (s.name + " " + s.comment).toLowerCase().includes(q));
+      }
+      const groupsMap = new Map();
+      apps.forEach(a => { const c = a.category || "Other"; if (!groupsMap.has(c)) groupsMap.set(c, []); groupsMap.get(c).push(a); });
+      const cats = [...groupsMap.keys()].sort();
+      let html = "";
+      cats.forEach(cat => {
+        html += `<div class="group"><h2>${escapeHtml(cat)}</h2><div class="grid">`;
+        groupsMap.get(cat).sort((a, b) => a.name.localeCompare(b.name)).forEach(a => { html += cardHTML(a, "app"); });
+        html += `</div></div>`;
+      });
+      if (!cats.length) html = state.chip === "Services" ? "" : `<div class="empty">No apps match your search.</div>`;
+      document.getElementById("grid").innerHTML = html;
+      renderServicesInto("servicesGrid", services);
+    }
+
+    document.getElementById("grid").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-action='power'], [data-action='update'], [data-action='icon'], [data-action='info']");
+      if (!btn) return;
+      const kind = btn.dataset.kind || "app";
+      const id = btn.dataset.id;
+      const card = btn.closest(".card");
+      const statusEl = card ? card.querySelector(".status") : null;
+      if (btn.dataset.action === "power") { await togglePower(kind, id, btn, statusEl); }
+      else if (btn.dataset.action === "update") {
+        btn.disabled = true; btn.textContent = "🔄";
+        const u = await runUpdateFor(id);
+        btn.disabled = false; btn.textContent = "🔄";
+        if (statusEl) { statusEl.className = "status"; statusEl.textContent = u.ok ? "Update ok" : ("Update: " + (u.error || u.output || "failed")); }
+      } else if (btn.dataset.action === "icon") { openIcon(kind, id, card.querySelector(".meta .name") ? card.querySelector(".meta .name").textContent : id); }
+      else if (btn.dataset.action === "info") { openInfo(kind, id, card.querySelector(".meta .name") ? card.querySelector(".meta .name").textContent : id); }
+    });
+
+    document.getElementById("servicesGrid").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-action='power'], [data-action='icon'], [data-action='info']");
+      if (!btn) return;
+      const kind = btn.dataset.kind || "service";
+      const id = btn.dataset.id;
+      const card = btn.closest(".card");
+      const statusEl = card ? card.querySelector(".status") : null;
+      if (btn.dataset.action === "power") { await togglePower(kind, id, btn, statusEl); }
+      else if (btn.dataset.action === "icon") { openIcon(kind, id, card.querySelector(".meta .name") ? card.querySelector(".meta .name").textContent : id); }
+      else if (btn.dataset.action === "info") { openInfo(kind, id, card.querySelector(".meta .name") ? card.querySelector(".meta .name").textContent : id); }
+    });
+
+    document.getElementById("chips").addEventListener("click", (e) => {
+      const ch = e.target.closest(".chip");
+      if (!ch) return;
+      state.chip = ch.dataset.chip;
+      document.querySelectorAll(".chip").forEach(x => x.classList.remove("active"));
+      ch.classList.add("active");
+      render();
+    });
+
+    document.getElementById("checkAllBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("checkAllBtn");
+      btn.disabled = true; btn.textContent = "Checking…";
+      const results = await checkAllUpdates();
+      btn.disabled = false; btn.textContent = "Check all updates";
+      let html2 = "";
+      for (const [aid, info] of Object.entries(results || {})) { html2 += `<div class="result-item"><div class="t">${escapeHtml(aid)}</div><div class="l">${escapeHtml(info.ok ? "ok" : (info.error || info.output || "failed"))}</div></div>`; }
+      document.getElementById("count").textContent = `${state.apps.length} apps · ${state.services.length} services`;
+    });
+
+    document.getElementById("stopCancel").addEventListener("click", () => { closeStopConfirm(); });
+    document.getElementById("stopConfirm").addEventListener("click", () => { confirmStop(); });
+    document.getElementById("infoUpdateBtn").addEventListener("click", async () => {
+      const ub = document.getElementById("infoUpdateBtn");
+      ub.disabled = true; ub.textContent = "Checking…";
+      const u = await runUpdateFor(document.getElementById("infoModal").dataset.id);
+      ub.disabled = false; ub.textContent = "Check for updates";
+    });
+    document.getElementById("iconSave").addEventListener("click", async () => {
+      const icon = document.getElementById("iconCustom").value.trim();
+      if (!icon) return;
+      const id = document.getElementById("infoIconId").dataset.id;
+      const res = await api("/api/icons", { method: "POST", body: JSON.stringify({ id, icon }) });
+      state.overrides[id] = icon;
+      document.getElementById("iconModal").style.display = "none";
+    });
+    document.getElementById("iconCancel").addEventListener("click", () => { document.getElementById("iconModal").style.display = "none"; });
+
+    async function poll() {
+      try {
+        const res = await api("/api/status");
+        const sj = res.data;
+        state.running = {};
+        (sj.apps || []).forEach(a => { state.running["app:" + a.id] = !!a.running; });
+        (sj.services || []).forEach(s => { state.running["service:" + s.id] = !!s.running; });
+        document.querySelectorAll("[data-action='power']").forEach(btn => {
+          const kind = btn.dataset.kind || "app";
+          const id = btn.dataset.id;
+          const key = kind + ":" + id;
+          const on = !!state.running[key];
+          btn.classList.toggle("on", on);
+          btn.classList.toggle("starting", false);
+          btn.classList.toggle("stopping", false);
+          btn.disabled = false;
+          btn.textContent = "⏻";
+        });
+      } catch (e) { /* ignore poll errors */ }
+    }
+
+    async function init() {
+      const res = await api("/api/apps");
+      state.apps = res.data.apps || [];
+      state.services = res.data.services || [];
+      const iconsRes = await api("/api/icons");
+      state.overrides = iconsRes.data.overrides || {};
+      const settingsRes = await api("/api/settings");
+      state.settings = settingsRes.data.settings || { process_match: {} };
+      state.settingsDraft = { process_match: JSON.parse(JSON.stringify(state.settings.process_match || {})) };
+      renderChips();
+      await render();
+      document.getElementById("count").textContent = `${state.apps.length} apps · ${state.services.length} services`;
+      await poll();
+    }
+
+    init();
+  </script>
+  <!-- Claude's extension scripts: they decorate/extend the page above without editing its inline script -->
+  <script src="/static/ext-logs.js"></script>
+  <script src="/static/ext-details.js"></script>
+  <script src="/static/ext-updates.js"></script>
+  <script src="/static/ext-icons.js"></script>
+  <script src="/static/ext-tiles.js"></script>
+  <script src="/static/ext-poll.js"></script>
+  <script src="/static/ext-bar.js"></script>
+  <script src="/static/ext-sidebar.js"></script>
+  <script src="/static/ext-search.js"></script>
+  <script src="/static/ext-ai-settings.js"></script>
+  <script src="/static/ext-ai.js"></script>
+  <script src="/static/ext-help.js"></script>
+  <script src="/static/ext-layout.js"></script>
+  <script src="/static/ext-body.js"></script>
+  <script src="/static/ext-backup.js"></script>
+  <script src="/static/ext-persist.js"></script>
+</body>
+</html>

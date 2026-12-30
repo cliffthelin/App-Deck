@@ -1,0 +1,58 @@
+/* The body's arrangement (see ext-body.js). Only a list of categories is arranged: ext-body.js sets data-cats on
+ * #grid's wrapper, on #grid and on the services section when they hold one. Stacked + fit is the page's normal
+ * look, so it needs no rules.
+ *
+ * Markup: main > .body-bar, .group (wrapper) > #grid > .group (a category) > h2 + .grid > tiles
+ *              section.services > h2 + #servicesGrid > .grid > tiles */
+
+/* ---- the gear at the body's top right: stays in view while the body scrolls either way ---- */
+.body-bar { position: sticky; top: 0; left: 0; z-index: 5; width: 100%; height: 0; display: flex; justify-content: flex-end; pointer-events: none; }
+.body-bar > .dock-gear { pointer-events: auto; margin: -8px -14px 0 0; background: rgba(13, 17, 23, .7); backdrop-filter: blur(4px); }
+
+/* ---- the controls inside the panel ---- */
+.dock-pop { width: 280px; }
+.dock-gap { margin-top: 14px; }
+.dock-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; }
+.dock-check input { margin: 2px 0 0; flex: none; }
+
+/* one category at a time: round marks in the sidebar say "pick one" */
+:root[data-single="1"] #filterCategories .filter-mark { border-radius: 50%; }
+
+/* ---- stacked, not fitted: each category is one strip that scrolls sideways ---- */
+main[data-flow="rows"][data-fit="0"] #grid[data-cats] > .group { min-width: 0; }
+main[data-flow="rows"][data-fit="0"] #grid[data-cats] > .group > .grid,
+main[data-flow="rows"][data-fit="0"] section.services[data-cats] #servicesGrid > .grid {
+  display: flex; gap: 14px; overflow-x: auto; padding-bottom: 12px; scroll-snap-type: x proximity; scrollbar-width: thin;
+}
+main[data-flow="rows"][data-fit="0"] #grid[data-cats] > .group > .grid > *,
+main[data-flow="rows"][data-fit="0"] section.services[data-cats] #servicesGrid > .grid > * { flex: none; width: 200px; scroll-snap-align: start; }
+
+/* ---- side by side: the categories (and the services) become columns, the body scrolls across ---- */
+main[data-flow="columns"] { display: flex; flex-direction: row; align-items: flex-start; gap: 28px; overflow-x: auto; }
+/* the gear: a zero-width sticky anchor pinned to the visible left edge, the gear offset by the body's width (--main-w) */
+main[data-flow="columns"] > .body-bar { flex: none; width: 0; margin-right: -28px; align-self: flex-start; display: block; }
+main[data-flow="columns"] > .body-bar > .dock-gear { position: absolute; left: calc(var(--main-w, 600px) - 52px); top: -8px; margin: 0; }
+main[data-flow="columns"] > footer { display: none; }
+main[data-flow="columns"] > .group { margin-bottom: 0; }
+main[data-flow="columns"] > .group[data-cats] { flex: none; }
+main[data-flow="columns"] > .group:not([data-cats]) { flex: 1 1 0; min-width: 0; }
+main[data-flow="columns"] #grid[data-cats] { display: flex; flex-direction: row; align-items: flex-start; gap: 28px; }
+main[data-flow="columns"] section.services { flex: none; min-width: 0; margin: 0; }
+main[data-flow="columns"] section.services:not([data-cats]) { flex: 1 1 0; }
+main[data-flow="columns"] #grid[data-cats] > .group { flex: none; width: max-content; margin-bottom: 0; }
+main[data-flow="columns"] #grid[data-cats] > .group > h2,
+main[data-flow="columns"] section.services[data-cats] > h2 { white-space: nowrap; }
+main[data-flow="columns"] section.services[data-cats] #servicesGrid { width: max-content; }
+
+/* fixed tile size: a single column of tiles per category */
+main[data-flow="columns"][data-fit="0"] #grid[data-cats] > .group > .grid,
+main[data-flow="columns"][data-fit="0"] section.services[data-cats] #servicesGrid > .grid {
+  display: grid; grid-template-columns: 200px; grid-auto-rows: 200px; gap: 14px;
+}
+/* fitted: as many columns as the height needs, with tiles sized by ext-body.js (--tile, --rows) */
+main[data-flow="columns"][data-fit="1"] #grid[data-cats] > .group > .grid,
+main[data-flow="columns"][data-fit="1"] section.services[data-cats] #servicesGrid > .grid {
+  display: grid; grid-auto-flow: column; grid-template-columns: none; grid-template-rows: repeat(var(--rows, 1), var(--tile, 200px)); grid-auto-columns: var(--tile, 200px); gap: 14px;
+}
+main[data-flow="columns"] #grid[data-cats] > .group > .grid > .card,
+main[data-flow="columns"] section.services[data-cats] #servicesGrid > .grid > .card { aspect-ratio: auto; width: 100%; height: 100%; }

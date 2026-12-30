@@ -1,0 +1,72 @@
+/* Docking: the header bar and the filter sidebar can each sit on any edge of the window, like a desktop taskbar.
+ * ext-layout.js moves the header into the .layout grid and sets --dock-rows / --dock-cols and a --row / --col for each
+ * part. The bars stay put and only the middle panel scrolls. On narrow screens none of this applies (the page stacks). */
+
+/* ---- the gear on each bar ---- */
+.dock-gear {
+  flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; margin: 0;
+  border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.dock-gear:hover, .dock-gear[aria-expanded="true"] { background: rgba(139, 148, 158, .2); color: var(--text); }
+.dock-gear:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dock-gear svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+header .toolbar .dock-gear { order: 99; margin-left: auto; }
+#filterSidebar > .dock-gear { display: grid; margin: 12px 0 0 auto; }
+
+/* ---- the settings popover ---- */
+.dock-pop {
+  position: fixed; z-index: 300; width: 250px; padding: 12px; border-radius: 14px;
+  background: var(--bg-soft); border: 1px solid var(--border); box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
+}
+.dock-pop-title { font-size: 13px; font-weight: 700; margin: 0 0 10px; }
+.dock-pop-label { font-size: 10px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.dock-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.dock-seg button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px; border-radius: 10px; font: inherit; font-size: 13px;
+  border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer;
+}
+.dock-seg button:hover { background: rgba(139, 148, 158, .13); }
+.dock-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dock-seg button[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.dock-pop-note { margin: 10px 0 0; font-size: 11px; line-height: 1.45; color: var(--muted); }
+.dock-pop-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+
+/* ---- docked layout (wide screens) ---- */
+@media (min-width: 901px) {
+  .layout[data-shell] {
+    display: grid; grid-template-rows: var(--dock-rows); grid-template-columns: var(--dock-cols);
+    height: 100vh; height: 100dvh; padding: 0; column-gap: 0; align-items: stretch; overflow: hidden;
+  }
+  .layout[data-shell] > [data-dock] { grid-row: var(--row); grid-column: var(--col); min-width: 0; min-height: 0; }
+  .layout[data-shell] > main { padding: 16px 24px 60px; overflow: auto; overscroll-behavior: contain; }
+
+  .layout[data-shell] > header { position: static; border-bottom: 0; overflow: auto; scrollbar-width: thin; }
+  .layout[data-shell] > #filterSidebar {
+    position: static; max-height: none; margin: 0; padding: 10px 12px 14px; overflow: auto; background: rgba(13, 17, 23, .55);
+  }
+  .layout[data-shell] > [data-dock="top"] { border-bottom: 1px solid var(--border); }
+  .layout[data-shell] > [data-dock="bottom"] { border-top: 1px solid var(--border); }
+  .layout[data-shell] > [data-dock="left"] { border-right: 1px solid var(--border); }
+  .layout[data-shell] > [data-dock="right"] { border-left: 1px solid var(--border); }
+
+  /* the header bar on the left or right: everything stacks in one column */
+  header[data-dock="left"], header[data-dock="right"] { padding: 14px 12px; }
+  header[data-dock="left"] .toolbar, header[data-dock="right"] .toolbar { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+  header[data-dock="left"] .toolbar #search, header[data-dock="right"] .toolbar #search { width: 100%; box-sizing: border-box; }
+  header[data-dock="left"] #frequentBar, header[data-dock="right"] #frequentBar { flex: 0 0 auto; flex-wrap: wrap; overflow: visible; }
+  header[data-dock="left"] #runningBar, header[data-dock="right"] #runningBar { margin-top: 12px; }
+  header[data-dock="left"] .toolbar .dock-gear, header[data-dock="right"] .toolbar .dock-gear { align-self: flex-end; margin-left: 0; }
+
+  /* the sidebar along the top or bottom: a row of toggles */
+  #filterSidebar[data-dock="top"], #filterSidebar[data-dock="bottom"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 14px; }
+  #filterSidebar[data-dock="top"] .filter-group, #filterSidebar[data-dock="bottom"] .filter-group { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  #filterSidebar[data-dock="top"] .filter-group-title, #filterSidebar[data-dock="bottom"] .filter-group-title { display: none; }
+  #filterSidebar[data-dock="top"] .filter-btn, #filterSidebar[data-dock="bottom"] .filter-btn { width: auto; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; }
+  #filterSidebar[data-dock="top"] .filter-btn[aria-pressed="true"], #filterSidebar[data-dock="bottom"] .filter-btn[aria-pressed="true"] { border-color: var(--accent); }
+  #filterSidebar[data-dock="top"] > .dock-gear, #filterSidebar[data-dock="bottom"] > .dock-gear { margin: 0 0 0 auto; }
+}
+
+/* narrow screens: the header now lives inside .layout, keep it full width as before */
+@media (max-width: 900px) {
+  .layout[data-shell] > header { margin: 0 -14px; }
+}

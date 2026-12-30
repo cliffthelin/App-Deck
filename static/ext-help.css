@@ -1,0 +1,62 @@
+/* The Help page: guide cards, the rendered guide, and the "Check this computer" report (ext-help.js). */
+
+.help { grid-column: 1 / -1; max-width: 1100px; }
+.help > h2, .help-title { margin: 0 0 6px; }
+.help-section { margin: 0 0 30px; }
+.help-section > h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--muted); }
+.help-section h4, .help-judgment h4 { margin: 18px 0 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.help-judgment { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border); }
+.help-judgment h3 { margin: 0 0 8px; font-size: 14px; }
+.help-muted { color: var(--muted); }
+
+.help-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.help-card {
+  display: grid; gap: 4px; text-align: left; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg-soft); color: var(--text); font: inherit; cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.help-card:hover, .help-card:focus-visible { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); outline: none; }
+.help-card-title { font-weight: 700; font-size: 14px; }
+.help-card-note { font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+/* a rendered guide */
+.help-doc { margin: 14px 0 18px; font-size: 14px; line-height: 1.6; }
+.help-doc > p, .help-doc > ul, .help-doc > ol, .help-doc > h2, .help-doc > h3, .help-doc > h4 { max-width: 84ch; }   /* text stays readable; tables use the full width */
+.help-doc h2 { margin: 28px 0 8px; font-size: 17px; }
+.help-doc h3 { margin: 22px 0 6px; font-size: 15px; }
+.help-doc h4 { margin: 18px 0 6px; font-size: 13px; color: var(--muted); }
+.help-doc p { margin: 0 0 10px; }
+.help-doc ul, .help-doc ol { margin: 0 0 12px; padding-left: 22px; }
+.help-doc li { margin: 0 0 5px; }
+.help-lead { color: var(--muted); font-size: 15px; padding-left: 12px; border-left: 3px solid var(--accent); }
+.help-doc code { padding: 1px 5px; border-radius: 5px; background: var(--bg-soft); border: 1px solid var(--border); font-size: 12.5px; }
+.help-code { margin: 0 0 14px; padding: 12px 14px; overflow-x: auto; border-radius: 10px; background: var(--bg-soft); border: 1px solid var(--border); }
+.help-code code { padding: 0; border: 0; background: none; font-size: 12.5px; line-height: 1.5; white-space: pre; }
+.help-table-wrap { margin: 0 0 16px; overflow-x: auto; }
+.help-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.help-table th { text-align: left; padding: 7px 10px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; border-bottom: 1px solid var(--border); }
+.help-table td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid var(--border); line-height: 1.5; }
+.help-table td code { font-size: 12px; }
+
+/* the report */
+.help-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.help-summary { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.help-checks { display: grid; gap: 8px; }
+.help-check { display: grid; grid-template-columns: 74px 1fr; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); }
+.help-pill { align-self: start; text-align: center; padding: 2px 0; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; border: 1px solid var(--border); color: var(--muted); }
+.is-ok .help-pill { color: var(--green); border-color: var(--green); }
+.is-warn .help-pill { color: var(--amber); border-color: var(--amber); }
+.is-missing .help-pill { color: var(--red); border-color: var(--red); }
+.is-info .help-pill { color: var(--accent); border-color: var(--accent); }
+.is-missing { border-color: var(--red); }
+.help-check-title { font-weight: 700; font-size: 14px; }
+.help-detail { margin: 4px 0 0; font: inherit; font-size: 12.5px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+.help-fix { margin-top: 4px; font-size: 12.5px; color: var(--amber); }
+.help-note { margin: 10px 0; font-size: 13px; color: var(--muted); }
+.help-plain { margin: 0 0 10px; padding-left: 20px; font-size: 13px; line-height: 1.5; }
+.help-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13px; }
+
+@media (max-width: 640px) {
+  .help-check { grid-template-columns: 1fr; }
+  .help-pill { justify-self: start; padding: 2px 10px; }
+}
